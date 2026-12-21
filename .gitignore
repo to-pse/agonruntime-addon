@@ -1,6 +1,8 @@
 /obj*/
 /bin*/
 /build/
+/tests/obj/
+/tests/bin/
 *.o
 *.a
 *.bin

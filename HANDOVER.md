@@ -10,9 +10,10 @@ uses the same rules as consumers.
   ADL `__setflag` flag/register contract and out-of-line `%lu` read.
   Before retiring a workaround on a later SDK, compare linked callers and
   helpers and rerun the affected ADL cases.
-- Next verification: repeat clean builds and check archive order, map
-  ownership and relinking. Exercise startup, exits, mixed-width formatting,
-  signed comparisons and I/O in isolated fixtures.
+- [Regression fixture](BUILD.md#regression-fixture): keep host, modeled ADL
+  and firmware results separate. Compare ordered archive member contents
+  as well as file hashes; keep deterministic archive mode (`rcsD`). Verify
+  link-map ownership and relinking in an isolated consumer copy.
 - Later, a guarded MOS function-table lookup can live beside the independent
   helpers in `src/`, with an explicit archive entry. MOS 3.0+ is a platform
   requirement, not detected at runtime. Environment validation and

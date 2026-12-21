@@ -31,7 +31,7 @@ runtime: $(RT_START) $(RT_ARCHIVE)
 # Recreate the archive in manifest order, including after a source removal.
 $(RT_ARCHIVE): $(RT_MEMBERS) $(RT_RULES)
 	@$(RM) $@
-	$(V)$(AR) rcs $@ $(RT_MEMBERS)
+	$(V)$(AR) rcsD $@ $(RT_MEMBERS)
 
 RT_CCFLAGS := -mllvm -z80-gas-style -mllvm -z80-print-zero-offset \
               -target ez80-none-elf -Oz -Wa,-march=ez80+full -nostdinc -I$(INCLUDEDIR)

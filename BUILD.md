@@ -55,3 +55,44 @@ in `src/setflag.o` and, when used, `_printf` and `_snprintf` in
 `libagon.a(textformat.o)`. Install the final `$(NAME).bin` on the target
 according to the application instructions. Ship a complete, buildable
 snapshot including submodule contents and [notices](README.md#distribution).
+
+## Regression fixture
+
+With the SDK on `PATH`, run these from the repository root. The test
+application is a regular consumer; it builds its own runtime.
+
+```sh
+make -C tests clean
+make -C tests host
+make -C tests
+```
+
+`host` checks the formatter with GCC 14.2 and UBSan using native argument
+widths. `tests/bin/rtcheck.bin` is the ADL binary. For a manual MOS 3+
+check, copy it to SD and run `RUNBIN rtcheck.bin t` (expect
+`format 305419896 16777215 OK` then `Ok`) and `RUNBIN rtcheck.bin n`
+(expect `CBASA` then `Ok`). These checks also work in Fab CLI
+1.3.0-beta1 with a MOS 3 image. Mode `p` is for the CPU model only.
+
+Mode `i` copies stdin to stdout until EOF. On MOS 3 put the output
+redirection **first**, e.g. `RUNBIN rtcheck.bin i >copy.txt <in.txt`
+with an existing input file and a disposable destination. Otherwise MOS
+can expand `<in.txt >` before the runtime sees it. With only `>copy.txt`
+the program still reads from the console.
+
+For automated execution, obtain the separate
+[ez80 v0.9.2](https://github.com/tomm/ez80/tree/v0.9.2) sources and set
+`EZ80_SRC` to their root. Use the same `rustc` for both steps (tested
+with 1.85.1, a host linker and Python 3.13; Python 3.10+ required).
+
+```sh
+mkdir -p tests/obj
+rustc --edition=2018 --crate-name ez80 --crate-type rlib -O \
+    "$EZ80_SRC/src/lib.rs" -o tests/obj/libez80.rlib
+make -C tests adl EZ80_LIB=obj/libez80.rlib
+```
+
+This executes linked ADL code, including startup, exit, redirection,
+formatting and signed comparison. MOS, files, VDP output and joystick
+ports are modeled. `tests/obj/fixture.trace` records each start.
+The SDK, CPU library and emulator are external test dependencies.

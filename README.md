@@ -57,6 +57,14 @@ Provided without warranty.
 The standalone `Makefile` and local build rule adaptations are also MIT.
 The external SDK tools are not bundled.
 
+The [regression fixture](BUILD.md#regression-fixture) is MIT. Its Makefile,
+`src/main.c`, `startup.py`, `trace.rs` and `ram.rs` under `tests/` adapt
+the MIT startup fixture and CPU harness from AGONZONE v0.2.0 `tools/adl/`
+(Copyright © 2026 Tobias Erichsen). The game-specific runs were removed;
+the fixture now checks formatting, signed comparisons and basic I/O.
+The external [ez80 CPU library](https://github.com/tomm/ez80/tree/v0.9.2)
+is BSD-3-Clause; retain its notices if redistributing linked test tools.
+
 ### Distribution
 
 Retain the copyright, attribution, license and warranty notices and all
