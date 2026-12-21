@@ -1,0 +1,13 @@
+/obj*/
+/bin*/
+/build/
+*.o
+*.a
+*.bin
+*.map
+*.d
+*.log
+*.trace
+__pycache__/
+/.work/
+/ERGEBNIS-*.md
