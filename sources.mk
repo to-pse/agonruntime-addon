@@ -138,3 +138,6 @@ RT_SOURCES := \
     src/lib/libclang/frameset.src \
     src/lib/libclang/frameset0.src \
     src/lib/libclang/sremu.src
+
+# Independent helpers follow the ordered SDK subset.
+RT_SOURCES += src/indcall_iy.asm

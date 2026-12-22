@@ -16,7 +16,9 @@ make runtime
 `make` defaults to `runtime`. Under `obj/agonruntime-addon-<version>/`
 it builds `src/setflag.o`, `startup/{crt0,arg_processing,static_exit}.o`
 and a local `libagon.a` containing `textformat.o` followed by the members
-of [sources.mk](sources.mk) in order. This builds link inputs only.
+of [sources.mk](sources.mk) in order. In 0.1.1 these are 136 SDK objects
+and the independent `indcall_iy.o` (138 archive members in total).
+This builds link inputs only.
 
 ## Application integration
 
@@ -52,7 +54,9 @@ application root with the same configuration. Also clean after changing
 the SDK or runtime revision. Inspect `$(BINDIR)/$(NAME).map`: the four
 direct objects and archive must come from `$(RT_DIR)`. Check `__setflag`
 in `src/setflag.o` and, when used, `_printf` and `_snprintf` in
-`libagon.a(textformat.o)`. Install the final `$(NAME).bin` on the target
+`libagon.a(textformat.o)`. Indirect calls through IY should resolve to
+`libagon.a(indcall_iy.o)` and calls through HL to `libagon.a(indcallhl.o)`.
+Install the final `$(NAME).bin` on the target
 according to the application instructions. Ship a complete, buildable
 snapshot including submodule contents and [notices](README.md#distribution).
 
@@ -93,6 +97,12 @@ make -C tests adl EZ80_LIB=obj/libez80.rlib
 ```
 
 This executes linked ADL code, including startup, exit, redirection,
-formatting and signed comparison. MOS, files, VDP output and joystick
+formatting, signed comparison and indirect calls. MOS, files, VDP output and joystick
 ports are modeled. `tests/obj/fixture.trace` records each start.
 The SDK, CPU library and emulator are external test dependencies.
+
+For just the indirect-call checks, use `make -C tests indcall EZ80_LIB=obj/libez80.rlib`
+after building the CPU library above. The model puts different valid C
+targets in IY and HL and checks both helpers and an agondev `-O2` C
+function-pointer call through IY. It verifies register state at callee
+entry, three stack arguments, the HL result and both return paths.

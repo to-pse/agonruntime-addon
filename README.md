@@ -21,11 +21,12 @@ agondev release supplies a tested replacement.
 Base: [AgonPlatform/agondev v0.23](https://github.com/AgonPlatform/agondev/tree/43b66c104c5b99a3048a4905f6dd8c8e1f8d2af3),
 commit `43b66c104c5b99a3048a4905f6dd8c8e1f8d2af3`. Original paths below
 are relative to that commit. [sources.mk](sources.mk) lists the 136 selected
-translation units in SDK archive order (Linux AArch64, original archive
+SDK translation units in archive order, followed by the independent IY
+helper (Linux AArch64, original SDK archive
 SHA-256 `17baefd5acab60969b2b0407dae228c9ed24d42c4db9927609b02d1f05029e87`).
 Only the selected sources are supplied. No SDK archive is required at link time.
 
-| Files here | Origin and changes by Tobias Erichsen, 2026-12-21 | Terms |
+| Files here | Origin and changes by Tobias Erichsen, 2026-12-21 unless noted | Terms |
 |---|---|---|
 | `src/lib/{libc,libclang,libcrt0,libmos,libvdp}/` | Same paths, unmodified, including `libc/console_input.h`. `lladd.src` supports the optional profiler. | LGPL v3 |
 | `src/lib/libgpio/` | Same paths; changed only the include and added a change notice. | LGPL v3 |
@@ -35,6 +36,7 @@ Only the selected sources are supplied. No SDK archive is required at link time.
 | `startup/crt0.src`, `startup/arg_processing.c` | `src/lib/libcrt0/`; removed heap setup and dynamic exit list, use bounded callbacks, check registration and clean up partial redirections. | LGPL v3; startup attribution below |
 | `startup/static_exit.c`, `include/joystick-ports.inc`, `runtime.mk`, `sources.mk` | New static exit handling, four I/O addresses from [eZ80F92 PS0153](https://github.com/AgonPlatform/agondev/blob/89c07dd1e5ced72be0dee01e6bab451a9a5ed1a6/docs/ez80f92_datasheet.pdf) tables 7–8, and local build rules. | MIT |
 | `src/setflag.asm` | Independent signed comparison helper from [AGONOIDS v0.2.1](https://github.com/to-pse/agonoids/blob/f522c6742967d1fc2c72f6b68aa1135d8471c6b7/src/setflag.asm), unmodified. | MIT |
+| `src/indcall_iy.asm` | Independent ADL `__indcall` helper, 2026-12-22, based on the calling convention observed in agondev v0.23 compiler output. | MIT |
 | `src/textformat.c`, `include/textformat.h` | AGONZONE 0.1.74 `061044f`, based on AGONOIDS v0.2.1 `f522c674`; adapted the integer formatter to stdio names and return counts. Released here under MIT by the original author. | MIT |
 
 The [maintainer's statement](https://github.com/AgonPlatform/agondev/issues/59#issuecomment-7671949799)
@@ -62,6 +64,8 @@ The [regression fixture](BUILD.md#regression-fixture) is MIT. Its Makefile,
 the MIT startup fixture and CPU harness from AGONZONE v0.2.0 `tools/adl/`
 (Copyright © 2026 Tobias Erichsen). The game-specific runs were removed;
 the fixture now checks formatting, signed comparisons and basic I/O.
+`tests/indcall.rs` and `tests/src/indcall.c` are new indirect-call tests
+(Copyright © 2026 Tobias Erichsen, MIT).
 The external [ez80 CPU library](https://github.com/tomm/ez80/tree/v0.9.2)
 is BSD-3-Clause; retain its notices if redistributing linked test tools.
 
@@ -83,6 +87,10 @@ including §6d).
 
 ## Supported interface
 
+* In ADL mode, `__indcall` transfers control to the 24-bit address in IY;
+  `__indcallhl` uses HL. Each leaves the registers, flags, arguments and
+  stacked return address intact on entry to the callee. The callee returns
+  directly to the compiler-generated caller.
 * `atexit` and `on_exit` share 33 slots. Command-line redirection consumes
   one slot. Both return 0 on success and −1 for a null function or full
   table. Normal exit runs callbacks newest first; `_Exit` and `abort` bypass

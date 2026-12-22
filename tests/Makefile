@@ -8,13 +8,18 @@ include $(shell agondev-config --makefile)
 include ../runtime.mk
 CFLAGS := $(filter-out -Oz,$(CFLAGS)) -O2
 
-.PHONY: host adl
+.PHONY: host trace adl indcall
 host:
 	@mkdir -p $(OBJDIR)
 	gcc -std=c99 -O2 -Wall -Wextra -fsanitize=undefined -fno-sanitize-recover=all \
 	    -idirafter ../include src/format.c ../src/textformat.c -o $(OBJDIR)/format
 	$(OBJDIR)/format
 
-adl: $(BINARY)
+trace: $(BINARY)
 	rustc --edition=2021 -O --extern ez80=$(EZ80_LIB) trace.rs -o $(OBJDIR)/trace
+
+indcall: trace
+	$(OBJDIR)/trace $(BINARY)
+
+adl: trace
 	python3 startup.py $(OBJDIR) $(BINARY)

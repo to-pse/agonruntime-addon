@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Tobias Erichsen
 # SPDX-License-Identifier: MIT
 # In applications include after agondev v0.23 makefile.inc, before freezing CFLAGS.
-AGONRUNTIME_ADDON_VERSION := 0.1.0
+AGONRUNTIME_ADDON_VERSION := 0.1.1
 RT_ROOT := $(dir $(lastword $(MAKEFILE_LIST)))
 include $(RT_ROOT)sources.mk
 
