@@ -58,6 +58,7 @@ RT_SOURCES := \
     src/lib/libmos/mos_fclose.src \
     src/lib/libmos/mos_puts.src \
     src/lib/libmos/mos_fputc.src \
+    src/lib/libmos/mos_getkbmap.src \
     src/lib/libmos/mos_fread.src \
     src/lib/libmos/ffs_fclose.src \
     src/lib/libmos/mos_fwrite.src \

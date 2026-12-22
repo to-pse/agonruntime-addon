@@ -5,6 +5,7 @@ include!("ram.rs");
 include!("setflag.rs");
 include!("indcall.rs");
 include!("fatfs.rs");
+include!("kbmap.rs");
 use std::collections::BTreeMap;
 fn string(m: &Ram, p: u32) -> String {
     let s = &m.0[p as usize..];
@@ -25,6 +26,10 @@ fn main() {
     assert_eq!(&bin[64..69], b"MOS\0\x01");
     let mut m = Ram(vec![0; 16777216], Vec::new());
     m.0[0x40000..0x40000 + bin.len()].copy_from_slice(&bin);
+    if args.peek().map(String::as_str) == Some("--kbmap") {
+        check_kbmap(&mut m, &sym);
+        return;
+    }
     if args.peek().map(String::as_str) == Some("--fatfs") {
         check_fatfs(&mut m, &sym);
         return;

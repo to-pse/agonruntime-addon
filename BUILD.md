@@ -16,8 +16,8 @@ make runtime
 `make` defaults to `runtime`. Under `obj/agonruntime-addon-<version>/`
 it builds `src/setflag.o`, `startup/{crt0,arg_processing,static_exit}.o`
 and a local `libagon.a` containing `textformat.o` followed by the members
-of [sources.mk](sources.mk) in order. In 0.1.2 these are 138 SDK objects
-and the independent `indcall_iy.o` and `rt_ffs_write.o` (141 members total).
+of [sources.mk](sources.mk) in order. In 0.1.3 these are 139 SDK objects
+and the independent `indcall_iy.o` and `rt_ffs_write.o` (142 members total).
 This builds link inputs only.
 
 ## Application integration
@@ -106,6 +106,21 @@ after building the CPU library above. The model puts different valid C
 targets in IY and HL and checks both helpers and an agondev `-O2` C
 function-pointer call through IY. It verifies register state at callee
 entry, three stack arguments, the HL result and both return paths.
+
+### Keyboard map
+
+`make -C tests kbmap` builds `tests/bin/rtkbmap.bin`. Check that
+`_mos_getkbmap` comes from `libagon.a(mos_getkbmap.o)` in its link map.
+`make -C tests kbmap-adl EZ80_LIB=obj/libez80.rlib` also executes the
+linked wrapper and a C caller in the CPU model (included in `adl`).
+The model supplies IX at `RST.LIL 08h`, A=1Eh. It checks the full HL
+result, register and stack handling, and all 16 rows at three addresses.
+
+On MOS 3, run `RUNBIN rtkbmap.bin` without changing the keyboard state
+during the test. Expect `KBMAP xxxxxx OK` and a successful return to MOS.
+The six hex digits should match `_keymap` in the running firmware's map.
+The test compares two pointers and each live byte with `vdp_getKeyMap(i)`.
+The comparison assumes stable keys; it does not inject key events.
 
 ### Direct FatFS output
 
