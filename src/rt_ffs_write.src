@@ -1,0 +1,22 @@
+; Copyright (c) 2026 Tobias Erichsen
+; SPDX-License-Identifier: MIT
+; Direct FatFS write, eZ80 ADL, MB=0. Return MOS status and count together.
+	.assume adl=1
+	.include "agon/mos.inc"
+	.section .text
+	.global _rt_ffs_write
+_rt_ffs_write:
+	push    ix
+	ld      ix, 0
+	add     ix, sp
+	ld      hl, (ix+15)     ; Keep the output pointer across the MOS call.
+	push    hl
+	ld      hl, (ix+6)      ; FIL *
+	ld      de, (ix+9)      ; buffer
+	ld      bc, (ix+12)     ; requested bytes
+	ld      a, ffs_fwrite
+	rst.lil 08h
+	pop     hl
+	ld      (hl), bc        ; Store all 24 bits even on error. Keep A intact.
+	pop     ix
+	ret

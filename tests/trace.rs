@@ -4,13 +4,14 @@
 include!("ram.rs");
 include!("setflag.rs");
 include!("indcall.rs");
+include!("fatfs.rs");
 use std::collections::BTreeMap;
 fn string(m: &Ram, p: u32) -> String {
     let s = &m.0[p as usize..];
     String::from_utf8(s[..s.iter().position(|&x| x == 0).unwrap()].to_vec()).unwrap()
 }
 fn main() {
-    let mut args = std::env::args().skip(1);
+    let mut args = std::env::args().skip(1).peekable();
     let path = std::path::PathBuf::from(args.next().unwrap());
     let bin = std::fs::read(&path).unwrap();
     let map = std::fs::read_to_string(path.with_extension("map")).unwrap();
@@ -24,6 +25,10 @@ fn main() {
     assert_eq!(&bin[64..69], b"MOS\0\x01");
     let mut m = Ram(vec![0; 16777216], Vec::new());
     m.0[0x40000..0x40000 + bin.len()].copy_from_slice(&bin);
+    if args.peek().map(String::as_str) == Some("--fatfs") {
+        check_fatfs(&mut m, &sym);
+        return;
+    }
     check_indcall(&mut m, &sym);
     if args.len() == 0 {
         println!("ADL PASS: IY, HL and compiler-generated IY call");

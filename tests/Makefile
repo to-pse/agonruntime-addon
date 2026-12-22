@@ -8,7 +8,7 @@ include $(shell agondev-config --makefile)
 include ../runtime.mk
 CFLAGS := $(filter-out -Oz,$(CFLAGS)) -O2
 
-.PHONY: host trace adl indcall
+.PHONY: host trace adl indcall fatfs fatfs-adl
 host:
 	@mkdir -p $(OBJDIR)
 	gcc -std=c99 -O2 -Wall -Wextra -fsanitize=undefined -fno-sanitize-recover=all \
@@ -21,5 +21,11 @@ trace: $(BINARY)
 indcall: trace
 	$(OBJDIR)/trace $(BINARY)
 
-adl: trace
+fatfs:
+	$(MAKE) NAME=rtfat SRCDIR=fatfs OBJDIR=$(OBJDIR)/fatfs BINDIR=$(BINDIR) all
+
+fatfs-adl: fatfs trace
+	$(OBJDIR)/trace $(BINDIR)/rtfat.bin --fatfs
+
+adl: trace fatfs-adl
 	python3 startup.py $(OBJDIR) $(BINARY)

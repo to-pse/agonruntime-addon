@@ -20,15 +20,15 @@ agondev release supplies a tested replacement.
 
 Base: [AgonPlatform/agondev v0.23](https://github.com/AgonPlatform/agondev/tree/43b66c104c5b99a3048a4905f6dd8c8e1f8d2af3),
 commit `43b66c104c5b99a3048a4905f6dd8c8e1f8d2af3`. Original paths below
-are relative to that commit. [sources.mk](sources.mk) lists the 136 selected
+are relative to that commit. [sources.mk](sources.mk) lists the 138 selected
 SDK translation units in archive order, followed by the independent IY
-helper (Linux AArch64, original SDK archive
+and FatFS write helpers (Linux AArch64, original SDK archive
 SHA-256 `17baefd5acab60969b2b0407dae228c9ed24d42c4db9927609b02d1f05029e87`).
 Only the selected sources are supplied. No SDK archive is required at link time.
 
 | Files here | Origin and changes by Tobias Erichsen, 2026-12-21 unless noted | Terms |
 |---|---|---|
-| `src/lib/{libc,libclang,libcrt0,libmos,libvdp}/` | Same paths, unmodified, including `libc/console_input.h`. `lladd.src` supports the optional profiler. | LGPL v3 |
+| `src/lib/{libc,libclang,libcrt0,libmos,libvdp}/` | Same paths, unmodified, including `libc/console_input.h`. `lladd.src` supports the optional profiler. `libmos/ffs_fopen.src` and `libmos/ffs_fclose.src` added from the same SDK revision on 2026-12-22. | LGPL v3 |
 | `src/lib/libgpio/` | Same paths; changed only the include and added a change notice. | LGPL v3 |
 | `include/` except files listed below | `release/include/` with the same relative paths. Includes Dean Belfield's `agon/mos.inc` and Paul Cawte's `stdio.inc`. | LGPL v3 |
 | `include/errno.h` | `release/include/errno.h` reduced to `errno` and `EINVAL`; omitted unrelated manual excerpts. | LGPL v3 |
@@ -37,6 +37,7 @@ Only the selected sources are supplied. No SDK archive is required at link time.
 | `startup/static_exit.c`, `include/joystick-ports.inc`, `runtime.mk`, `sources.mk` | New static exit handling, four I/O addresses from [eZ80F92 PS0153](https://github.com/AgonPlatform/agondev/blob/89c07dd1e5ced72be0dee01e6bab451a9a5ed1a6/docs/ez80f92_datasheet.pdf) tables 7–8, and local build rules. | MIT |
 | `src/setflag.asm` | Independent signed comparison helper from [AGONOIDS v0.2.1](https://github.com/to-pse/agonoids/blob/f522c6742967d1fc2c72f6b68aa1135d8471c6b7/src/setflag.asm), unmodified. | MIT |
 | `src/indcall_iy.asm` | Independent ADL `__indcall` helper, 2026-12-22, based on the calling convention observed in agondev v0.23 compiler output. | MIT |
+| `src/rt_ffs_write.src`, `include/rt_fatfs.h` | Independent ADL wrapper and declaration, 2026-12-22, using the MOS 3 FatFS write register contract (function 83h). | MIT |
 | `src/textformat.c`, `include/textformat.h` | AGONZONE 0.1.74 `061044f`, based on AGONOIDS v0.2.1 `f522c674`; adapted the integer formatter to stdio names and return counts. Released here under MIT by the original author. | MIT |
 
 The [maintainer's statement](https://github.com/AgonPlatform/agondev/issues/59#issuecomment-7671949799)
@@ -64,7 +65,8 @@ The [regression fixture](BUILD.md#regression-fixture) is MIT. Its Makefile,
 the MIT startup fixture and CPU harness from AGONZONE v0.2.0 `tools/adl/`
 (Copyright © 2026 Tobias Erichsen). The game-specific runs were removed;
 the fixture now checks formatting, signed comparisons and basic I/O.
-`tests/indcall.rs` and `tests/src/indcall.c` are new indirect-call tests
+`tests/indcall.rs` and `tests/src/indcall.c` are new indirect-call tests;
+`tests/fatfs.rs` and `tests/fatfs/main.c` check direct FatFS output
 (Copyright © 2026 Tobias Erichsen, MIT).
 The external [ez80 CPU library](https://github.com/tomm/ez80/tree/v0.9.2)
 is BSD-3-Clause; retain its notices if redistributing linked test tools.
@@ -94,7 +96,20 @@ including §6d).
 * `atexit` and `on_exit` share 33 slots. Command-line redirection consumes
   one slot. Both return 0 on success and −1 for a null function or full
   table. Normal exit runs callbacks newest first; `_Exit` and `abort` bypass
-  them. No heap. MOS reports a handle count on close, not media errors.
+  them. No heap. The MOS handle close used by stdio does not report media errors.
+* For direct FatFS output in ADL with MB=0, include `<rt_fatfs.h>`.
+  `ffs_fopen` and `ffs_fclose` use the SDK declarations in `<agon/mos.h>`
+  and return the FatFS status byte. Use a zero-initialized, caller-owned
+  `FIL` and `FA_WRITE | FA_CREATE_NEW` to avoid replacing an existing file.
+  `rt_ffs_write(file, buffer, length, &actual)` returns the status byte
+  and writes the full 24-bit count to independent, writable storage, even
+  on error. Keep the buffer valid for the call. Require both `FR_OK` and
+  `actual == length`; a full volume can produce a short successful write.
+  Close after a successful open even if a write fails. Check the close
+  result separately and preserve earlier errors. FatFS calls `f_sync` on
+  close; this does not guarantee persistence through a power failure.
+  `ffs_stat` can check the final byte size. Do not mix `FIL` objects with
+  stdio streams or MOS handles.
 * `printf` and `snprintf` use the declarations in `<stdio.h>`. This temporary
   replacement supports literal text, `%%`, `%c`, `%s` (decimal minimum width,
   optional `-` for left alignment), `%d`, `%ld`, `%u`, `%lu` (unsigned

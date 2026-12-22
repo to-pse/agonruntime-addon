@@ -16,8 +16,8 @@ make runtime
 `make` defaults to `runtime`. Under `obj/agonruntime-addon-<version>/`
 it builds `src/setflag.o`, `startup/{crt0,arg_processing,static_exit}.o`
 and a local `libagon.a` containing `textformat.o` followed by the members
-of [sources.mk](sources.mk) in order. In 0.1.1 these are 136 SDK objects
-and the independent `indcall_iy.o` (138 archive members in total).
+of [sources.mk](sources.mk) in order. In 0.1.2 these are 138 SDK objects
+and the independent `indcall_iy.o` and `rt_ffs_write.o` (141 members total).
 This builds link inputs only.
 
 ## Application integration
@@ -106,3 +106,34 @@ after building the CPU library above. The model puts different valid C
 targets in IY and HL and checks both helpers and an agondev `-O2` C
 function-pointer call through IY. It verifies register state at callee
 entry, three stack arguments, the HL result and both return paths.
+
+### Direct FatFS output
+
+`make -C tests fatfs` builds `tests/bin/rtfat.bin` as a separate consumer.
+`make -C tests fatfs-adl EZ80_LIB=obj/libez80.rlib` also executes the
+linked wrappers in the CPU model, substituting MOS replies at RST.LIL 08h.
+This is included in `adl`. It covers full and partial 24-bit counts,
+errors, output guards, register arguments and returns. It does not run
+FatFS itself.
+
+For a firmware check, use a disposable MOS 3 volume with no `/rt04.dat`.
+Copy `rtfat.bin` to the root and run:
+
+```text
+RUNBIN rtfat.bin i
+RUNBIN rtfat.bin
+RUNBIN rtfat.bin
+```
+
+Expect `INVALID OK` (write and close on an unopened object), `FATFS OK`
+(create, write, close, stat and reject a duplicate create), then `EXISTS`.
+Verify `/rt04.dat` externally: 65,539 bytes, all zero except `A`, `B`, `C`,
+`D` at offsets 0, 65535, 65536, 65538 respectively. The second create
+must leave those bytes intact. The large buffer is test-only.
+
+For a short write use a fresh FAT image with room for a directory entry
+and only a few free data clusters (e.g. 8 KiB). Run `RUNBIN rtfat.bin s`
+instead of the first ordinary write. Expect `SHORT OK`: `FR_OK`, a
+nonzero count less than 65,539 and a matching file size after close.
+Check the prefix on the host. A raw SD image exercises firmware FatFS;
+a host filesystem adapter may implement different disk-full semantics.

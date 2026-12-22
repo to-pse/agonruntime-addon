@@ -1,0 +1,14 @@
+	.assume	adl=1
+	.include "agon/mos.inc"
+	.section .text
+	.global	_ffs_fclose
+_ffs_fclose:
+    pop     de
+    ex      (sp), hl            ; Pointer to a FIL structure
+    push    de
+
+    ld      a,  ffs_fclose
+    rst.lil 08h                 ; returns FRESULT in A
+
+    ret
+    

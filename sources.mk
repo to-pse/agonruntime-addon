@@ -53,11 +53,13 @@ RT_SOURCES := \
     src/lib/libmos/mos_getsysvar_cursorY.src \
     src/lib/libmos/mos_getsysvar_time.src \
     src/lib/libmos/mos_editline.src \
+    src/lib/libmos/ffs_fopen.src \
     src/lib/libmos/mos_sysvars.src \
     src/lib/libmos/mos_fclose.src \
     src/lib/libmos/mos_puts.src \
     src/lib/libmos/mos_fputc.src \
     src/lib/libmos/mos_fread.src \
+    src/lib/libmos/ffs_fclose.src \
     src/lib/libmos/mos_fwrite.src \
     src/lib/libmos/mos_getsysvar_cursorX.src \
     src/lib/libmos/mos_feof.src \
@@ -140,4 +142,4 @@ RT_SOURCES := \
     src/lib/libclang/sremu.src
 
 # Independent helpers follow the ordered SDK subset.
-RT_SOURCES += src/indcall_iy.asm
+RT_SOURCES += src/indcall_iy.asm src/rt_ffs_write.src
