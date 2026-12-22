@@ -4,6 +4,7 @@
 include!("ram.rs");
 include!("setflag.rs");
 include!("indcall.rs");
+include!("bdivu.rs");
 include!("fatfs.rs");
 include!("kbmap.rs");
 use std::collections::BTreeMap;
@@ -26,6 +27,10 @@ fn main() {
     assert_eq!(&bin[64..69], b"MOS\0\x01");
     let mut m = Ram(vec![0; 16777216], Vec::new());
     m.0[0x40000..0x40000 + bin.len()].copy_from_slice(&bin);
+    if args.peek().map(String::as_str) == Some("--bdivu") {
+        check_bdivu(&mut m, &sym);
+        return;
+    }
     if args.peek().map(String::as_str) == Some("--kbmap") {
         check_kbmap(&mut m, &sym);
         return;

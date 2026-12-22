@@ -16,8 +16,8 @@ make runtime
 `make` defaults to `runtime`. Under `obj/agonruntime-addon-<version>/`
 it builds `src/setflag.o`, `startup/{crt0,arg_processing,static_exit}.o`
 and a local `libagon.a` containing `textformat.o` followed by the members
-of [sources.mk](sources.mk) in order. In 0.1.4 these are 143 SDK objects
-and the independent `indcall_iy.o` and `rt_ffs_write.o` (146 members total).
+of [sources.mk](sources.mk) in order. In 0.1.5 these are 144 SDK objects
+and the independent `indcall_iy.o` and `rt_ffs_write.o` (147 members total).
 This builds link inputs only.
 
 ## Application integration
@@ -106,6 +106,21 @@ after building the CPU library above. The model puts different valid C
 targets in IY and HL and checks both helpers and an agondev `-O2` C
 function-pointer call through IY. It verifies register state at callee
 entry, three stack arguments, the HL result and both return paths.
+
+### Unsigned byte division
+
+`make -C tests bdivu` builds isolated consumers `rtdivz.bin` (`-Oz`) and
+`rtdiv2.bin` (`-O2`). Check the maps for `libagon.a(bdivu.o)` and its
+dependency `libagon.a(bdvrmu.o)`. The wrapper costs 10 bytes of code,
+plus 15 if the division core is not already linked. Neither uses static data.
+
+`make -C tests bdivu-adl EZ80_LIB=obj/libez80.rlib` also executes both
+images in the CPU model (included in `adl`). It checks all 65,280 valid
+byte pairs through the register ABI and the compiled C caller, including
+register preservation and stack balance. The helper uses nine stack bytes
+in addition to its three-byte return address. With register C set to zero the
+v0.23 assembly returns `0xff` for all 256 dividends. This observation is
+tested only at the assembly entry; division by zero in C is undefined.
 
 ### Keyboard map
 

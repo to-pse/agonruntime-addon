@@ -92,6 +92,7 @@ RT_SOURCES := \
     src/lib/libclang/llbswap.src \
     src/lib/libclang/llremu.src \
     src/lib/libclang/lneg.src \
+    src/lib/libclang/bdivu.src \
     src/lib/libclang/spopcnt.src \
     src/lib/libclang/irems.src \
     src/lib/libclang/llcmps.src \

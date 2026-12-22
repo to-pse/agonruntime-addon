@@ -20,7 +20,7 @@ agondev release supplies a tested replacement.
 
 Base: [AgonPlatform/agondev v0.23](https://github.com/AgonPlatform/agondev/tree/43b66c104c5b99a3048a4905f6dd8c8e1f8d2af3),
 commit `43b66c104c5b99a3048a4905f6dd8c8e1f8d2af3`. Original paths below
-are relative to that commit. [sources.mk](sources.mk) lists the 143 selected
+are relative to that commit. [sources.mk](sources.mk) lists the 144 selected
 SDK translation units in archive order, followed by the independent IY
 and FatFS write helpers (Linux AArch64, original SDK archive
 SHA-256 `17baefd5acab60969b2b0407dae228c9ed24d42c4db9927609b02d1f05029e87`).
@@ -28,7 +28,7 @@ Only the selected sources are supplied. No SDK archive is required at link time.
 
 | Files here | Origin and changes by Tobias Erichsen, 2026-12-21 unless noted | Terms |
 |---|---|---|
-| `src/lib/{libc,libclang,libcrt0,libmos,libvdp}/` | Same paths, unmodified, including `libc/console_input.h`. `lladd.src` supports the optional profiler. `libmos/ffs_{fopen,fclose,fread,fwrite,feof,ferror}.src` and `libmos/mos_getkbmap.src` added from the same SDK revision on 2026-12-22. | LGPL v3 |
+| `src/lib/{libc,libclang,libcrt0,libmos,libvdp}/` | Same paths, unmodified, including `libc/console_input.h`. `lladd.src` supports the optional profiler. `libmos/ffs_{fopen,fclose,fread,fwrite,feof,ferror}.src`, `libmos/mos_getkbmap.src` and `libclang/bdivu.src` added from the same SDK revision on 2026-12-22. | LGPL v3 |
 | `src/lib/libgpio/` | Same paths; changed only the include and added a change notice. | LGPL v3 |
 | `include/` except files listed below | `release/include/` with the same relative paths. Includes Dean Belfield's `agon/mos.inc` and Paul Cawte's `stdio.inc`. | LGPL v3 |
 | `include/errno.h` | `release/include/errno.h` reduced to `errno` and `EINVAL`; omitted unrelated manual excerpts. | LGPL v3 |
@@ -66,6 +66,7 @@ the MIT startup fixture and CPU harness from AGONZONE v0.2.0 `tools/adl/`
 (Copyright © 2026 Tobias Erichsen). The game-specific runs were removed;
 the fixture now checks formatting, signed comparisons and basic I/O.
 `tests/indcall.rs` and `tests/src/indcall.c` are new indirect-call tests;
+`tests/bdivu.rs` and `tests/bdivu/main.c` check unsigned byte division;
 `tests/fatfs.rs` and `tests/fatfs/main.c` check direct FatFS I/O;
 `tests/kbmap.rs` and `tests/kbmap/main.c` check keyboard map access
 (Copyright © 2026 Tobias Erichsen, MIT).
@@ -90,6 +91,10 @@ including §6d).
 
 ## Supported interface
 
+* The ADL compiler helper `__bdivu` takes an unsigned byte dividend in B
+  and a nonzero byte divisor in C. It returns the quotient in A, preserving
+  BC, DE, HL, IX and IY. Flags are not preserved. This is a register ABI,
+  not a C function declaration. See the [division fixture](BUILD.md#unsigned-byte-division).
 * `uint8_t *mos_getkbmap(void)` in `<agon/mos.h>` returns the 24-bit
   address of the live 16-byte MOS keyboard bitmap. Retain the pointer as
   `const volatile uint8_t *` and read the required rows without modifying
