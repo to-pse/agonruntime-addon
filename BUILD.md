@@ -16,8 +16,8 @@ make runtime
 `make` defaults to `runtime`. Under `obj/agonruntime-addon-<version>/`
 it builds `src/setflag.o`, `startup/{crt0,arg_processing,static_exit}.o`
 and a local `libagon.a` containing `textformat.o` followed by the members
-of [sources.mk](sources.mk) in order. In 0.1.3 these are 139 SDK objects
-and the independent `indcall_iy.o` and `rt_ffs_write.o` (142 members total).
+of [sources.mk](sources.mk) in order. In 0.1.4 these are 143 SDK objects
+and the independent `indcall_iy.o` and `rt_ffs_write.o` (146 members total).
 This builds link inputs only.
 
 ## Application integration
@@ -127,8 +127,8 @@ The comparison assumes stable keys; it does not inject key events.
 `make -C tests fatfs` builds `tests/bin/rtfat.bin` as a separate consumer.
 `make -C tests fatfs-adl EZ80_LIB=obj/libez80.rlib` also executes the
 linked wrappers in the CPU model, substituting MOS replies at RST.LIL 08h.
-This is included in `adl`. It covers full and partial 24-bit counts,
-errors, output guards, register arguments and returns. It does not run
+This is included in `adl`. It covers full and partial 24-bit reads and
+writes, EOF, errors, output guards, register arguments, stack and returns. It does not run
 FatFS itself.
 
 For a firmware check, use a disposable MOS 3 volume with no `/rt04.dat`.
@@ -152,3 +152,22 @@ instead of the first ordinary write. Expect `SHORT OK`: `FR_OK`, a
 nonzero count less than 65,539 and a matching file size after close.
 Check the prefix on the host. A raw SD image exercises firmware FatFS;
 a host filesystem adapter may implement different disk-full semantics.
+
+### Direct FatFS readback and status
+
+The same `rtfat.bin` also tests the SDK count-returning calls. Use separate
+disposable FAT images with no `/rt06.dat`:
+
+* `RUNBIN rtfat.bin r` expects `RW OK`. It writes 65,539 bytes, closes,
+  reopens and checks the full block, a read past EOF, and a short read
+  starting at offset 1. Zero-length calls must leave the position unchanged.
+* `RUNBIN rtfat.bin q` expects `SHORT RW OK` with **exactly 8,192 free
+  bytes** before the run. It checks the short write and reads back its
+  entire prefix. Both modes use create-new. At offset `i`, the expected
+  byte is `(i ^ (i >> 8) ^ (i >> 16)) & 255`.
+* `RUNBIN rtfat.bin e` expects `CHAIN ERROR OK` on a deliberately
+  inconsistent test image. On FAT16 with 2 KiB clusters, create a
+  one-cluster `/broken.dat` and change only its directory size to
+  4,096 bytes in the offline image. The first read must return 2,048
+  bytes without EOF, with `FR_INT_ERR` still set after a second read.
+  Discard this image after the test.

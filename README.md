@@ -20,7 +20,7 @@ agondev release supplies a tested replacement.
 
 Base: [AgonPlatform/agondev v0.23](https://github.com/AgonPlatform/agondev/tree/43b66c104c5b99a3048a4905f6dd8c8e1f8d2af3),
 commit `43b66c104c5b99a3048a4905f6dd8c8e1f8d2af3`. Original paths below
-are relative to that commit. [sources.mk](sources.mk) lists the 139 selected
+are relative to that commit. [sources.mk](sources.mk) lists the 143 selected
 SDK translation units in archive order, followed by the independent IY
 and FatFS write helpers (Linux AArch64, original SDK archive
 SHA-256 `17baefd5acab60969b2b0407dae228c9ed24d42c4db9927609b02d1f05029e87`).
@@ -28,7 +28,7 @@ Only the selected sources are supplied. No SDK archive is required at link time.
 
 | Files here | Origin and changes by Tobias Erichsen, 2026-12-21 unless noted | Terms |
 |---|---|---|
-| `src/lib/{libc,libclang,libcrt0,libmos,libvdp}/` | Same paths, unmodified, including `libc/console_input.h`. `lladd.src` supports the optional profiler. `libmos/ffs_fopen.src`, `libmos/ffs_fclose.src` and `libmos/mos_getkbmap.src` added from the same SDK revision on 2026-12-22. | LGPL v3 |
+| `src/lib/{libc,libclang,libcrt0,libmos,libvdp}/` | Same paths, unmodified, including `libc/console_input.h`. `lladd.src` supports the optional profiler. `libmos/ffs_{fopen,fclose,fread,fwrite,feof,ferror}.src` and `libmos/mos_getkbmap.src` added from the same SDK revision on 2026-12-22. | LGPL v3 |
 | `src/lib/libgpio/` | Same paths; changed only the include and added a change notice. | LGPL v3 |
 | `include/` except files listed below | `release/include/` with the same relative paths. Includes Dean Belfield's `agon/mos.inc` and Paul Cawte's `stdio.inc`. | LGPL v3 |
 | `include/errno.h` | `release/include/errno.h` reduced to `errno` and `EINVAL`; omitted unrelated manual excerpts. | LGPL v3 |
@@ -66,7 +66,7 @@ the MIT startup fixture and CPU harness from AGONZONE v0.2.0 `tools/adl/`
 (Copyright © 2026 Tobias Erichsen). The game-specific runs were removed;
 the fixture now checks formatting, signed comparisons and basic I/O.
 `tests/indcall.rs` and `tests/src/indcall.c` are new indirect-call tests;
-`tests/fatfs.rs` and `tests/fatfs/main.c` check direct FatFS output;
+`tests/fatfs.rs` and `tests/fatfs/main.c` check direct FatFS I/O;
 `tests/kbmap.rs` and `tests/kbmap/main.c` check keyboard map access
 (Copyright © 2026 Tobias Erichsen, MIT).
 The external [ez80 CPU library](https://github.com/tomm/ez80/tree/v0.9.2)
@@ -103,10 +103,17 @@ including §6d).
   one slot. Both return 0 on success and −1 for a null function or full
   table. Normal exit runs callbacks newest first; `_Exit` and `abort` bypass
   them. No heap. The MOS handle close used by stdio does not report media errors.
-* For direct FatFS output in ADL with MB=0, include `<rt_fatfs.h>`.
-  `ffs_fopen` and `ffs_fclose` use the SDK declarations in `<agon/mos.h>`
-  and return the FatFS status byte. Use a zero-initialized, caller-owned
+* For direct FatFS I/O in ADL with MB=0, include `<agon/mos.h>`.
+  `ffs_fopen` and `ffs_fclose` return the FatFS status byte.
+  Use a zero-initialized, caller-owned
   `FIL` and `FA_WRITE | FA_CREATE_NEW` to avoid replacing an existing file.
+  `ffs_fread` and `ffs_fwrite` take a 24-bit byte count and return the
+  actual count, **not** a status code. A zero-length request transfers
+  zero bytes. Check `ffs_feof(file)` for end of file and `ffs_ferror(file)`
+  for the error stored in the open `FIL`. This is not a last-call status:
+  a short write can leave it at `FR_OK`. Always check the byte count.
+  See the [FatFS fixture](BUILD.md#direct-fatfs-output).
+* For a write with both results, include `<rt_fatfs.h>`.
   `rt_ffs_write(file, buffer, length, &actual)` returns the status byte
   and writes the full 24-bit count to independent, writable storage, even
   on error. Keep the buffer valid for the call. Require both `FR_OK` and

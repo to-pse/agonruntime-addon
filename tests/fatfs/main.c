@@ -3,6 +3,7 @@
 #include <rt_fatfs.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <string.h>
 
 /* MOS 3, ADL: tiny, writable FatFS with 32-bit file sizes and sector IDs. */
 _Static_assert(sizeof(uint24_t) == 3 && sizeof(void *) == 3, "ADL");
@@ -17,7 +18,57 @@ _Static_assert(sizeof(FILINFO) == 278 && offsetof(FILINFO, fsize) == 0, "FILINFO
 static const char path[] = "/rt04.dat";
 static char block[0x10003];
 
+/* Use a fresh volume, optionally with only 8192 bytes left. */
+static int roundtrip(int short_write) {
+    static const char name[] = "/rt06.dat";
+    static char copy[sizeof block + 1];
+    struct { uint8_t before; FIL file; uint8_t after; } guard = {0x35, {0}, 0x53};
+    FIL *f = &guard.file;
+    uint24_t expected = short_write ? 8192 : sizeof block;
+    for (uint24_t i = 0; i < sizeof block; ++i)
+        block[i] = (char)(i ^ (i >> 8) ^ (i >> 16));
+    if (ffs_fopen(f, name, FA_WRITE | FA_CREATE_NEW) != FR_OK) return 1;
+    int ok = !ffs_fwrite(f, block, 0) && !f->fptr && ffs_ferror(f) == FR_OK &&
+             ffs_fwrite(f, block, sizeof block) == expected &&
+             ffs_ferror(f) == FR_OK && f->fptr == expected;
+    if (ffs_fclose(f) != FR_OK || !ok) return 2;
+
+    if (ffs_fopen(f, name, FA_READ) != FR_OK) return 3;
+    copy[0] = copy[expected] = '!';
+    ok = !ffs_feof(f) && !ffs_fread(f, copy, 0) && !f->fptr && copy[0] == '!' &&
+         ffs_fread(f, copy, expected) == expected && ffs_feof(f) == 1 &&
+         !ffs_fread(f, copy + expected, 1) && copy[expected] == '!' &&
+         ffs_ferror(f) == FR_OK && !memcmp(block, copy, expected);
+    if (ffs_fclose(f) != FR_OK || !ok) return 4;
+
+    if (ffs_fopen(f, name, FA_READ) != FR_OK) return 5;
+    copy[expected - 1] = '!';
+    ok = ffs_fread(f, copy, 1) == 1 && !ffs_feof(f) &&
+         ffs_fread(f, copy + 1, expected) == expected - 1 &&
+         ffs_feof(f) == 1 && ffs_ferror(f) == FR_OK &&
+         copy[expected] == '!' && !memcmp(block, copy, expected);
+    if (ffs_fclose(f) != FR_OK || !ok || guard.before != 0x35 || guard.after != 0x53)
+        return 6;
+    puts(short_write ? "SHORT RW OK" : "RW OK");
+    return 0;
+}
+
+/* Deliberately truncated FAT chain: one 2 KiB cluster, directory size 4 KiB. */
+static int broken_chain(void) {
+    FIL file = {0};
+    if (ffs_fopen(&file, "/broken.dat", FA_READ) != FR_OK) return 1;
+    int ok = ffs_ferror(&file) == FR_OK && ffs_fread(&file, block, 4096) == 2048 &&
+             !ffs_feof(&file) && ffs_ferror(&file) == FR_INT_ERR &&
+             !ffs_fread(&file, block, 1) && ffs_ferror(&file) == FR_INT_ERR;
+    if (ffs_fclose(&file) != FR_OK || !ok) return 2;
+    puts("CHAIN ERROR OK");
+    return 0;
+}
+
 int main(int argc, char **argv) {
+    if (argc == 2 && argv[1][0] == 'r') return roundtrip(0);
+    if (argc == 2 && argv[1][0] == 'q') return roundtrip(1);
+    if (argc == 2 && argv[1][0] == 'e') return broken_chain();
     struct { uint8_t before; FIL file; uint8_t after; } guard = {0x35, {0}, 0x53};
     FILINFO info;
     uint24_t actual = 0xffffff;

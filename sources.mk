@@ -46,13 +46,17 @@ RT_SOURCES := \
     src/lib/libc/strchr.src \
     src/lib/libc/puts.src \
     src/lib/libc/putch.src \
+    src/lib/libmos/ffs_fwrite.src \
     src/lib/libmos/ffs_rename.src \
     src/lib/libmos/ffs_stat.src \
     src/lib/libmos/mos_flseek.src \
     src/lib/libmos/mos_getfil.src \
+    src/lib/libmos/ffs_ferror.src \
     src/lib/libmos/mos_getsysvar_cursorY.src \
+    src/lib/libmos/ffs_feof.src \
     src/lib/libmos/mos_getsysvar_time.src \
     src/lib/libmos/mos_editline.src \
+    src/lib/libmos/ffs_fread.src \
     src/lib/libmos/ffs_fopen.src \
     src/lib/libmos/mos_sysvars.src \
     src/lib/libmos/mos_fclose.src \
