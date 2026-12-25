@@ -22,17 +22,33 @@ This builds link inputs only.
 
 ## Application integration
 
-Pin a submodule or copy the complete source tree to
-`third_party/agonruntime-addon/`, outside the application's `src/`.
+AGONOIDS and AGONZONE use a separate `../agonruntime-addon` tree beside
+the game. Set `AGONRUNTIME_ADDON_DIR` to an absolute path for another
+location. Their other sibling trees are `../agonvec` (`AGONVEC_DIR`)
+and, for optimized AGONZONE only, `../ez80math` (`EZ80MATH_DIR`).
+Neither is required to build the runtime.
+
+The game checks `AGONRUNTIME_ADDON_VERSION` in [runtime.mk](runtime.mk)
+after inclusion. Record the full Git commit of each component with the
+game's build instructions. Verify `git rev-parse HEAD` in each clean
+checkout against that pin; a version check alone does not select a commit.
+For a source package, use `git archive` at each recorded commit and unpack
+the complete trees as siblings. Supply the commit IDs, archive hashes and
+agondev 0.23 build settings separately from the archives.
+
 In the application Makefile, set both switches before the SDK rules and
 include the runtime immediately afterwards, before expanding `CFLAGS`:
 
 ```make
 NAME := mygame
+AGONRUNTIME_ADDON_DIR ?= ../agonruntime-addon
 LDHAS_ARG_PROCESSING := 1
 LDHAS_EXIT_HANDLER := 1
 include $(shell agondev-config --makefile)
-include third_party/agonruntime-addon/runtime.mk
+include $(AGONRUNTIME_ADDON_DIR)/runtime.mk
+ifneq ($(AGONRUNTIME_ADDON_VERSION),0.1.5)
+$(error AGONRUNTIME-ADDON 0.1.5 required)
+endif
 ```
 
 Build the application with `make`. The fragment locates itself and uses
@@ -49,8 +65,10 @@ all callers together: `TextFormat` includes output state.
 
 ## Relinking
 
-Edit the bundled runtime sources, then run `make clean` and `make` in the
-application root with the same configuration. Also clean after changing
+Start from the matching source archives. Edit the runtime sources in a
+working copy, retaining the package version expected by the application.
+Point `AGONRUNTIME_ADDON_DIR` at that copy for both `make clean` and `make`
+in the application root with the same configuration. Also clean after changing
 the SDK or runtime revision. Inspect `$(BINDIR)/$(NAME).map`: the four
 direct objects and archive must come from `$(RT_DIR)`. Check `__setflag`
 in `src/setflag.o` and, when used, `_printf` and `_snprintf` in
@@ -58,7 +76,8 @@ in `src/setflag.o` and, when used, `_printf` and `_snprintf` in
 `libagon.a(indcall_iy.o)` and calls through HL to `libagon.a(indcallhl.o)`.
 Install the final `$(NAME).bin` on the target
 according to the application instructions. Ship a complete, buildable
-snapshot including submodule contents and [notices](README.md#distribution).
+snapshot including the runtime sources, other selected dependencies,
+build and installation instructions and [notices](README.md#distribution).
 
 ## Regression fixture
 

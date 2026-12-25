@@ -1,20 +1,32 @@
-# agonruntime-addon
+# agonruntime-addon 0.1.5
 
 A source-built runtime for single-threaded C games on **eZ80 ADL, MOS 3.0
 or later**, using **agondev v0.23**. It replaces the SDK runtime at link
 time with a selected subset, heap-free startup, static exit handling and
 small independent helpers. It is not a full libc.
 
-The initial source is `third_party/agondev-runtime-0.23/` from AGONZONE
+The historical starting point was `third_party/agondev-runtime-0.23/` from AGONZONE
 `v0.2.0` (`dce0d2180623731f893aa14b6332c85d19eb8b20`). Games build their
 own copy; there is no shared binary ABI or dependency on game code.
 `AGONRUNTIME_ADDON_VERSION` in [runtime.mk](runtime.mk) defines the package
 version independently of the SDK.
 
-See [BUILD.md](BUILD.md) for standalone builds, integration and relinking.
+Use the [external source tree](BUILD.md#application-integration) and
+[relink instructions](BUILD.md#relinking) for current builds.
 Check the [supported interface](#supported-interface) before switching:
 for example, `strtoul` is absent. Reassess local workarounds when a future
 agondev release supplies a tested replacement.
+
+## Changes to the runtime subset
+
+| Version | Addition |
+|---|---|
+| 0.1.5 | [Unsigned byte division](BUILD.md#unsigned-byte-division): `__bdivu` calls the existing `__bdvrmu` core. |
+| 0.1.4 | [FatFS readback and status](BUILD.md#direct-fatfs-readback-and-status): `ffs_fread`, `ffs_fwrite`, `ffs_feof`, `ffs_ferror` for direct score storage. |
+| 0.1.3 | [Keyboard map](BUILD.md#keyboard-map): `mos_getkbmap` returns the live bitmap address. |
+| 0.1.2 | [Direct FatFS output](BUILD.md#direct-fatfs-output): open, close and `rt_ffs_write` with independent status and count. |
+| 0.1.1 | IY indirect-call helper `__indcall`, distinct from `__indcallhl`. |
+| 0.1.0 | Standalone source subset with heap-free startup, static exit handling, integer formatting and independent signed comparison. |
 
 ## Provenance and terms
 
